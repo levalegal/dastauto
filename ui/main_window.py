@@ -30,7 +30,6 @@ from ui.price_history_dialog import PriceHistoryDialog
 from core.import_manager import ImportManager
 from core.config import ConfigManager
 from core.print_manager import PrintManager
-from PyQt5.QtWidgets import QMenu
 
 
 class MainWindow(QMainWindow):
@@ -53,13 +52,15 @@ class MainWindow(QMainWindow):
         self.total_items = 0
 
         self.shortcuts_config = self.load_shortcuts_config()
+        theme = self.config_manager.get('theme.current', 'light')
+        self.theme_manager.apply_theme(theme)
         self.init_ui()
         self.load_products()
         self.check_low_stock()
         self.setup_shortcuts()
         self.setup_context_menu()
-        theme = self.config_manager.get('theme.current', 'light')
-        self.theme_manager.apply_theme(theme)
+        # Обновляем стили после инициализации UI
+        self.update_theme_styles()
 
         if self.config_manager.get('auto_backup.enabled', False):
             self.backup_manager.start_auto_backup()
@@ -70,6 +71,8 @@ class MainWindow(QMainWindow):
         
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
+        # Фон центрального виджета будет установлен через тему
+        central_widget.setStyleSheet("")
         
         main_layout = QVBoxLayout()
         central_widget.setLayout(main_layout)
@@ -79,11 +82,11 @@ class MainWindow(QMainWindow):
         
         title_layout = QHBoxLayout()
         title = QLabel("Управление товарами")
+        # Цвет заголовка будет установлен через тему
         title.setStyleSheet("""
             font-size: 24px; 
             font-weight: 700; 
             padding: 15px 0;
-            color: #0f172a;
             letter-spacing: -0.5px;
         """)
         title_layout.addWidget(title)
@@ -94,7 +97,7 @@ class MainWindow(QMainWindow):
             padding: 8px 16px;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 #10b981, stop:1 #059669);
-            color: white;
+            color: #000000;
             border-radius: 20px;
             font-weight: 600;
             font-size: 11px;
@@ -106,13 +109,8 @@ class MainWindow(QMainWindow):
         main_layout.addLayout(title_layout)
         
         filter_group = QGroupBox("🔍 Фильтры и сортировка")
-        filter_group.setStyleSheet("""
-            QGroupBox {
-                font-size: 13px;
-                font-weight: 600;
-                margin-top: 10px;
-            }
-        """)
+        # Стили QGroupBox будут применены через тему
+        filter_group.setStyleSheet("")
         filter_layout = QVBoxLayout()
         
         search_layout = QHBoxLayout()
@@ -250,9 +248,9 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(filter_group)
         
         self.products_table = QTableWidget()
-        self.products_table.setColumnCount(6)
+        self.products_table.setColumnCount(7)
         self.products_table.setHorizontalHeaderLabels([
-            "🆔 ID", "📦 Название", "📝 Описание", "💰 Цена", "📊 Количество", "🏷️ Категория"
+            "🆔 ID", "📦 Название", "📝 Описание", "💰 Цена", "📊 Количество", "🏷️ Категория", "📊 Штрих-код"
         ])
         self.products_table.horizontalHeader().setStretchLastSection(True)
         self.products_table.setSelectionBehavior(QTableWidget.SelectRows)
@@ -265,24 +263,8 @@ class MainWindow(QMainWindow):
         self.products_table.customContextMenuRequested.connect(self.show_context_menu)
         self.products_table.setShowGrid(False)
         self.products_table.verticalHeader().setVisible(False)
-        self.products_table.setStyleSheet("""
-            QTableWidget {
-                border: none;
-                background-color: white;
-                gridline-color: transparent;
-            }
-            QTableWidget::item {
-                border-bottom: 1px solid #e2e8f0;
-                padding: 8px;
-            }
-            QTableWidget::item:selected {
-                background-color: #ede9fe;
-                color: #6366f1;
-            }
-            QTableWidget::item:hover {
-                background-color: #f8fafc;
-            }
-        """)
+        # Стили таблицы будут применены через тему
+        self.products_table.setStyleSheet("")
         main_layout.addWidget(self.products_table)
         
 
@@ -364,13 +346,14 @@ class MainWindow(QMainWindow):
             QPushButton {
                 background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                     stop:0 #10b981, stop:1 #059669);
-                color: white;
+                color: #000000;
                 font-weight: 600;
                 padding: 10px 20px;
             }
             QPushButton:hover {
                 background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                     stop:0 #34d399, stop:1 #10b981);
+                color: #000000;
             }
         """)
         buttons_layout.addWidget(self.add_btn)
@@ -397,12 +380,13 @@ class MainWindow(QMainWindow):
             QPushButton {
                 background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                     stop:0 #ef4444, stop:1 #dc2626);
-                color: white;
+                color: #000000;
                 font-weight: 600;
             }
             QPushButton:hover {
                 background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                     stop:0 #f87171, stop:1 #ef4444);
+                color: #000000;
             }
         """)
         buttons_layout.addWidget(self.delete_btn)
@@ -417,12 +401,13 @@ class MainWindow(QMainWindow):
             QPushButton {
                 background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                     stop:0 #f59e0b, stop:1 #d97706);
-                color: white;
+                color: #000000;
                 font-weight: 600;
             }
             QPushButton:hover {
                 background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                     stop:0 #fbbf24, stop:1 #f59e0b);
+                color: #000000;
             }
         """)
         buttons_layout.addWidget(self.low_stock_btn)
@@ -722,6 +707,13 @@ class MainWindow(QMainWindow):
             category_item.setForeground(QBrush(QColor("#6366f1")))
             category_item.setFont(QFont("Segoe UI", 9))
             self.products_table.setItem(row, 5, category_item)
+            
+            barcode = product.get('barcode', '') or '—'
+            barcode_item = QTableWidgetItem(barcode)
+            barcode_item.setForeground(QBrush(QColor("#64748b")))
+            barcode_item.setFont(QFont("Segoe UI", 9, QFont.Monospace))
+            barcode_item.setTextAlignment(Qt.AlignCenter | Qt.AlignVCenter)
+            self.products_table.setItem(row, 6, barcode_item)
         
         self.products_table.resizeColumnsToContents()
         self.products_table.setColumnWidth(2, 200)
@@ -1121,8 +1113,35 @@ class MainWindow(QMainWindow):
         if dialog.exec_() == QDialog.Accepted:
             self.load_products()
     
+    def update_theme_styles(self):
+        """Обновление стилей элементов после применения темы"""
+        colors = self.theme_manager.colors
+        
+        # Обновляем заголовок - находим все QLabel и проверяем текст
+        for widget in self.findChildren(QLabel):
+            if widget.text() == "Управление товарами":
+                widget.setStyleSheet(f"""
+                    font-size: 24px; 
+                    font-weight: 700; 
+                    padding: 15px 0;
+                    color: {colors['text_primary']};
+                    letter-spacing: -0.5px;
+                """)
+                break
+        
+        # Обновляем центральный виджет
+        central_widget = self.centralWidget()
+        if central_widget:
+            central_widget.setStyleSheet(f"""
+                QWidget {{
+                    background-color: {colors['background']};
+                }}
+            """)
+    
     def toggle_theme(self):
         self.theme_manager.toggle_theme()
+        # Обновляем стили после переключения темы
+        self.update_theme_styles()
     
     def open_print(self):
         dialog = PrintDialog(self.print_manager, self.db, self)

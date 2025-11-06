@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                              QLineEdit, QTextEdit, QPushButton, QSpinBox,
                              QDoubleSpinBox, QMessageBox, QFormLayout, QComboBox)
 from PyQt5.QtCore import Qt
+from core.barcode_manager import BarcodeManager
 
 
 class ProductDialog(QDialog):
@@ -9,6 +10,7 @@ class ProductDialog(QDialog):
         super().__init__(parent)
         self.product = product
         self.db = parent.db if parent else None
+        self.barcode_manager = BarcodeManager()
         self.init_ui()
         
         if product:
@@ -128,6 +130,39 @@ class ProductDialog(QDialog):
             self.load_suppliers()
         form_layout.addRow("🚚 Поставщик:", self.supplier_combo)
         
+        # Поле для штрих-кода
+        barcode_layout = QHBoxLayout()
+        self.barcode_input = QLineEdit()
+        self.barcode_input.setPlaceholderText("Введите или отсканируйте штрих-код")
+        self.barcode_input.setStyleSheet("""
+            QLineEdit {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
+        barcode_layout.addWidget(self.barcode_input)
+        
+        self.generate_barcode_btn = QPushButton("🔲 Сгенерировать")
+        self.generate_barcode_btn.setToolTip("Автоматически сгенерировать штрих-код")
+        self.generate_barcode_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #f1f5f9;
+                color: #475569;
+                padding: 10px 15px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 11px;
+            }
+            QPushButton:hover {
+                background-color: #e2e8f0;
+            }
+        """)
+        self.generate_barcode_btn.clicked.connect(self.generate_barcode)
+        barcode_layout.addWidget(self.generate_barcode_btn)
+        
+        form_layout.addRow("📊 Штрих-код:", barcode_layout)
+        
         layout.addLayout(form_layout)
         layout.addStretch()
         
@@ -246,6 +281,11 @@ class ProductDialog(QDialog):
             index = self.supplier_combo.findData(supplier_id)
             if index >= 0:
                 self.supplier_combo.setCurrentIndex(index)
+        
+        # Загрузка штрих-кода
+        barcode = self.product.get('barcode', '')
+        if barcode:
+            self.barcode_input.setText(barcode)
     
     def validate_input(self) -> bool:
         name = self.name_input.text().strip()
@@ -293,6 +333,26 @@ class ProductDialog(QDialog):
             self.category_combo.setFocus()
             return False
         
+        # Валидация штрих-кода
+        barcode = self.barcode_input.text().strip()
+        if barcode:
+            if len(barcode) > 50:
+                QMessageBox.warning(self, "Ошибка валидации", "Штрих-код не должен превышать 50 символов")
+                self.barcode_input.setFocus()
+                return False
+            
+            # Проверка уникальности штрих-кода
+            if self.db:
+                product_id = self.product['id'] if self.product else None
+                if self.db.check_barcode_exists(barcode, exclude_product_id=product_id):
+                    QMessageBox.warning(
+                        self, 
+                        "Ошибка валидации", 
+                        f"Товар с штрих-кодом '{barcode}' уже существует"
+                    )
+                    self.barcode_input.setFocus()
+                    return False
+        
         return True
     
     def save_product(self):
@@ -311,6 +371,7 @@ class ProductDialog(QDialog):
         category = self.category_combo.currentText().strip()
         category_id = self.category_combo.currentData()
         supplier_id = self.supplier_combo.currentData()
+        barcode = self.barcode_input.text().strip() or None
         
         if not category_id and category:
             category_obj = self.db.get_category_by_name(category)
@@ -338,13 +399,35 @@ class ProductDialog(QDialog):
                     category,
                     min_quantity,
                     category_id,
-                    supplier_id
+                    barcode
                 )
                 QMessageBox.information(self, "Успех", "Товар успешно обновлен")
             else:
-                self.db.add_product(name, description, price, quantity, category, min_quantity, category_id, supplier_id)
+                product_id = self.db.add_product(
+                    name, description, price, quantity, category, 
+                    min_quantity, category_id, barcode
+                )
+                # Если штрих-код не указан, генерируем автоматически
+                if not barcode:
+                    generated_barcode = self.barcode_manager.generate_unique_barcode(product_id)
+                    self.db.update_product(
+                        product_id, name, description, price, quantity,
+                        category, min_quantity, category_id, generated_barcode
+                    )
                 QMessageBox.information(self, "Успех", "Товар успешно добавлен")
             
             self.accept()
         except Exception as e:
             QMessageBox.critical(self, "Ошибка", f"Ошибка при сохранении: {str(e)}")
+    
+    def generate_barcode(self):
+        """Генерация уникального штрих-кода"""
+        if self.product:
+            # Для существующего товара генерируем на основе ID
+            product_id = self.product['id']
+        else:
+            # Для нового товара используем временный ID
+            product_id = 999999  # Временный ID, будет заменен при сохранении
+        
+        generated_barcode = self.barcode_manager.generate_unique_barcode(product_id)
+        self.barcode_input.setText(generated_barcode)
