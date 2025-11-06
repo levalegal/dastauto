@@ -105,6 +105,12 @@ class Database:
             pass
         
         try:
+            cursor.execute("ALTER TABLE products ADD COLUMN barcode TEXT")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode)")
+        except sqlite3.OperationalError:
+            pass
+        
+        try:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_name ON products(name)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_category ON products(category)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_deleted ON products(deleted)")
@@ -150,7 +156,8 @@ class Database:
         conn.close()
     
     def add_product(self, name: str, description: str, price: float,
-                    quantity: int = 0, category: str = "", min_quantity: int = 0, category_id: Optional[int] = None) -> int:
+                    quantity: int = 0, category: str = "", min_quantity: int = 0, 
+                    category_id: Optional[int] = None, barcode: Optional[str] = None) -> int:
         conn = self.get_connection()
         cursor = conn.cursor()
         
@@ -160,9 +167,9 @@ class Database:
                 category_id = cat['id']
         
         cursor.execute("""
-            INSERT INTO products (name, description, price, quantity, category, category_id, min_quantity)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (name, description, price, quantity, category, category_id, min_quantity))
+            INSERT INTO products (name, description, price, quantity, category, category_id, min_quantity, barcode)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (name, description, price, quantity, category, category_id, min_quantity, barcode))
         product_id = cursor.lastrowid
         conn.commit()
         conn.close()
@@ -312,40 +319,23 @@ class Database:
         
 
         if search_text:
-            if use_regex:
-                try:
-
-                    re.compile(search_text)
-
-
-
-                    query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
-                    count_query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
-                    search_param = f"%{search_text}%"
-                    params.extend([search_param, search_param, search_param])
-                except re.error:
-
-                    query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
-                    count_query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
-                    search_param = f"%{search_text}%"
-                    params.extend([search_param, search_param, search_param])
-            else:
-                query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
-                count_query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
-                search_param = f"%{search_text}%"
-                params.extend([search_param, search_param, search_param])
+            # Для regex валидация выполняется позже при фильтрации результатов
+            # Здесь добавляем LIKE поиск для всех случаев, включая штрих-код
+            query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ? OR barcode LIKE ?)"
+            count_query += " AND (name LIKE ? OR description LIKE ? OR category LIKE ? OR barcode LIKE ?)"
+            search_param = f"%{search_text}%"
+            params.extend([search_param, search_param, search_param, search_param])
         
 
         cursor.execute(count_query, params)
         total_count = cursor.fetchone()[0]
-        
 
+        # Валидация и безопасное формирование ORDER BY
         valid_sorts = ["name", "price", "quantity", "category", "created_at"]
         valid_orders = ["ASC", "DESC"]
         sort_by = sort_by if sort_by in valid_sorts else "name"
         order = order if order in valid_orders else "ASC"
         query += f" ORDER BY {sort_by} {order}"
-        
 
         if limit is not None:
             query += f" LIMIT ?"
@@ -551,7 +541,8 @@ class Database:
         return dict(row) if row else None
     
     def update_product(self, product_id: int, name: str, description: str,
-                       price: float, quantity: int, category: str, min_quantity: int = 0, category_id: Optional[int] = None):
+                       price: float, quantity: int, category: str, min_quantity: int = 0, 
+                       category_id: Optional[int] = None, barcode: Optional[str] = None):
         conn = self.get_connection()
         cursor = conn.cursor()
         
@@ -597,13 +588,19 @@ class Database:
                     INSERT INTO product_history (product_id, field_name, old_value, new_value)
                     VALUES (?, ?, ?, ?)
                 """, (product_id, 'min_quantity', str(old_product.get('min_quantity', 0)), str(min_quantity)))
+            
+            if old_product.get('barcode', '') != (barcode or ''):
+                cursor.execute("""
+                    INSERT INTO product_history (product_id, field_name, old_value, new_value)
+                    VALUES (?, ?, ?, ?)
+                """, (product_id, 'barcode', old_product.get('barcode', '') or '', barcode or ''))
         
         cursor.execute("""
             UPDATE products 
             SET name = ?, description = ?, price = ?, quantity = ?, 
-                category = ?, category_id = ?, min_quantity = ?, updated_at = CURRENT_TIMESTAMP
+                category = ?, category_id = ?, min_quantity = ?, barcode = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
-        """, (name, description, price, quantity, category, category_id, min_quantity, product_id))
+        """, (name, description, price, quantity, category, category_id, min_quantity, barcode, product_id))
         conn.commit()
         conn.close()
         self.clear_cache()
@@ -831,4 +828,31 @@ class Database:
         cursor.execute("DELETE FROM saved_searches WHERE id = ?", (search_id,))
         conn.commit()
         conn.close()
+    
+    def get_product_by_barcode(self, barcode: str) -> Optional[Dict]:
+        """Поиск товара по штрих-коду"""
+        if not barcode:
+            return None
+        conn = self.get_connection()
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM products WHERE barcode = ? AND deleted = 0", (barcode,))
+        row = cursor.fetchone()
+        conn.close()
+        return dict(row) if row else None
+    
+    def check_barcode_exists(self, barcode: str, exclude_product_id: Optional[int] = None) -> bool:
+        """Проверка существования штрих-кода (для валидации уникальности)"""
+        if not barcode:
+            return False
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        if exclude_product_id:
+            cursor.execute("SELECT COUNT(*) FROM products WHERE barcode = ? AND id != ?", 
+                          (barcode, exclude_product_id))
+        else:
+            cursor.execute("SELECT COUNT(*) FROM products WHERE barcode = ?", (barcode,))
+        count = cursor.fetchone()[0]
+        conn.close()
+        return count > 0
 
