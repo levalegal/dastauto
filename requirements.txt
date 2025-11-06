@@ -3,5 +3,7 @@ matplotlib>=3.5.0
 pyinstaller>=5.0.0
 reportlab>=3.6.0
 numpy>=1.21.0
+python-barcode>=0.15.1
+Pillow>=9.0.0
 
 
