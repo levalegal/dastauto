@@ -23,6 +23,12 @@ a = Analysis(
         'sqlite3',
         # Дополнительные модули для PyQt5
         'PyQt5.QtPrintSupport',
+        # Модули для штрих-кодов
+        'barcode',
+        'barcode.writer',
+        'barcode.writer.image',
+        'PIL',
+        'PIL.Image',
     ],
     hookspath=[],
     hooksconfig={},
