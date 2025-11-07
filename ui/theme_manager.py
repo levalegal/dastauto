@@ -81,12 +81,11 @@ class ThemeManager:
         }}
         
         QMainWindow {{
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                stop:0 {c['background']}, stop:1 {c['surface']});
+            background-color: {c['background']};
         }}
         
         QWidget {{
-            background-color: transparent;
+            background-color: {c['background']};
             color: {c['text_primary']};
         }}
         
@@ -107,7 +106,7 @@ class ThemeManager:
         
         QTableWidget::item:selected {{
             background-color: {c['primary']};
-            color: white;
+            color: #000000;
         }}
         
         QTableWidget::item:hover {{
@@ -130,7 +129,7 @@ class ThemeManager:
         QPushButton {{
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 {c['primary']}, stop:1 {c['primary_dark']});
-            color: white;
+            color: #000000;
             border: none;
             border-radius: 6px;
             padding: 10px 20px;
@@ -142,11 +141,13 @@ class ThemeManager:
         QPushButton:hover {{
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 {c['primary_light']}, stop:1 {c['primary']});
+            color: #000000;
             transform: translateY(-1px);
         }}
         
         QPushButton:pressed {{
             background: {c['primary_dark']};
+            color: #000000;
             padding-top: 11px;
             padding-bottom: 9px;
         }}
@@ -229,7 +230,7 @@ class ThemeManager:
         
         QMenuBar::item:selected {{
             background-color: {c['primary_light']};
-            color: white;
+            color: #000000;
         }}
         
         QMenu {{
@@ -247,7 +248,7 @@ class ThemeManager:
         
         QMenu::item:selected {{
             background-color: {c['primary']};
-            color: white;
+            color: #000000;
         }}
         
         QCheckBox {{
@@ -331,7 +332,7 @@ class ThemeManager:
         QMessageBox QPushButton {{
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 {c['primary']}, stop:1 {c['primary_dark']});
-            color: white;
+            color: #000000;
             border: none;
             border-radius: 6px;
             padding: 10px 24px;
@@ -343,10 +344,12 @@ class ThemeManager:
         QMessageBox QPushButton:hover {{
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 {c['primary_light']}, stop:1 {c['primary']});
+            color: #000000;
         }}
         
         QMessageBox QPushButton:pressed {{
             background: {c['primary_dark']};
+            color: #000000;
         }}
         """
         QApplication.instance().setStyleSheet(style)
@@ -359,12 +362,11 @@ class ThemeManager:
         }}
         
         QMainWindow {{
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                stop:0 {c['background']}, stop:1 {c['surface']});
+            background-color: {c['background']};
         }}
         
         QWidget {{
-            background-color: transparent;
+            background-color: {c['background']};
             color: {c['text_primary']};
         }}
         
@@ -386,7 +388,7 @@ class ThemeManager:
         
         QTableWidget::item:selected {{
             background-color: {c['primary']};
-            color: white;
+            color: #000000;
         }}
         
         QTableWidget::item:hover {{
@@ -507,7 +509,7 @@ class ThemeManager:
         
         QMenuBar::item:selected {{
             background-color: {c['primary_light']};
-            color: white;
+            color: #000000;
         }}
         
         QMenu {{
@@ -525,7 +527,7 @@ class ThemeManager:
         
         QMenu::item:selected {{
             background-color: {c['primary']};
-            color: white;
+            color: #000000;
         }}
         
         QCheckBox {{
@@ -609,7 +611,7 @@ class ThemeManager:
         QMessageBox QPushButton {{
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 {c['primary']}, stop:1 {c['primary_dark']});
-            color: white;
+            color: #000000;
             border: none;
             border-radius: 6px;
             padding: 10px 24px;
@@ -621,10 +623,12 @@ class ThemeManager:
         QMessageBox QPushButton:hover {{
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 {c['primary_light']}, stop:1 {c['primary']});
+            color: #000000;
         }}
         
         QMessageBox QPushButton:pressed {{
             background: {c['primary_dark']};
+            color: #000000;
         }}
         """
         QApplication.instance().setStyleSheet(style)
