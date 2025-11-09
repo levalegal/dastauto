@@ -15,11 +15,17 @@ class ExportManager:
             products = self.db.get_all_products(include_deleted=self.include_deleted)
             
             with open(file_path, 'w', newline='', encoding='utf-8-sig') as csvfile:
-                fieldnames = ['ID', 'Название', 'Описание', 'Цена', 'Количество', 'Мин. количество', 'Категория', 'Дата создания', 'Дата обновления']
+                fieldnames = ['ID', 'Название', 'Описание', 'Цена', 'Количество', 'Мин. количество', 'Категория', 'Поставщик', 'Дата создания', 'Дата обновления']
                 writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
                 
                 writer.writeheader()
                 for product in products:
+                    supplier_name = ''
+                    if product.get('supplier_id'):
+                        supplier = self.db.get_supplier(product['supplier_id'])
+                        if supplier:
+                            supplier_name = supplier.get('name', '')
+                    
                     writer.writerow({
                         'ID': product['id'],
                         'Название': product['name'],
@@ -28,6 +34,7 @@ class ExportManager:
                         'Количество': product['quantity'],
                         'Мин. количество': product.get('min_quantity', 0),
                         'Категория': product.get('category', ''),
+                        'Поставщик': supplier_name,
                         'Дата создания': product.get('created_at', ''),
                         'Дата обновления': product.get('updated_at', '')
                     })

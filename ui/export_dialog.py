@@ -14,54 +14,151 @@ class ExportDialog(QDialog):
         self.init_ui()
     
     def init_ui(self):
-        self.setWindowTitle("Экспорт данных")
+        self.setWindowTitle("📤 Экспорт данных")
         self.setModal(True)
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(500)
+        self.setMinimumHeight(400)
         
         layout = QVBoxLayout()
+        layout.setSpacing(20)
+        layout.setContentsMargins(20, 20, 20, 20)
         self.setLayout(layout)
         
-        export_group = QGroupBox("Выберите данные для экспорта")
+        title = QLabel("📤 Экспорт данных")
+        title.setStyleSheet("""
+            font-size: 24px;
+            font-weight: 700;
+            color: #0f172a;
+            padding: 15px 0;
+            letter-spacing: -0.5px;
+        """)
+        layout.addWidget(title)
+        
+        export_group = QGroupBox("📋 Выберите данные для экспорта")
+        export_group.setStyleSheet("""
+            QGroupBox {
+                font-size: 14px;
+                font-weight: 600;
+                margin-top: 10px;
+                padding-top: 20px;
+            }
+        """)
         export_layout = QVBoxLayout()
+        export_layout.setSpacing(10)
         
         self.button_group = QButtonGroup(self)
         
-        self.products_radio = QRadioButton("Товары")
+        self.products_radio = QRadioButton("📦 Товары")
         self.products_radio.setChecked(True)
+        self.products_radio.setStyleSheet("""
+            QRadioButton {
+                font-size: 13px;
+                padding: 8px;
+            }
+            QRadioButton::indicator {
+                width: 18px;
+                height: 18px;
+            }
+        """)
         self.button_group.addButton(self.products_radio, 1)
         export_layout.addWidget(self.products_radio)
         
-        self.purchases_radio = QRadioButton("История покупок")
+        self.purchases_radio = QRadioButton("🛒 История покупок")
+        self.purchases_radio.setStyleSheet("""
+            QRadioButton {
+                font-size: 13px;
+                padding: 8px;
+            }
+            QRadioButton::indicator {
+                width: 18px;
+                height: 18px;
+            }
+        """)
         self.button_group.addButton(self.purchases_radio, 2)
         export_layout.addWidget(self.purchases_radio)
         
-        self.all_radio = QRadioButton("Все данные")
+        self.all_radio = QRadioButton("📊 Все данные")
+        self.all_radio.setStyleSheet("""
+            QRadioButton {
+                font-size: 13px;
+                padding: 8px;
+            }
+            QRadioButton::indicator {
+                width: 18px;
+                height: 18px;
+            }
+        """)
         self.button_group.addButton(self.all_radio, 3)
         export_layout.addWidget(self.all_radio)
         
         export_group.setLayout(export_layout)
         layout.addWidget(export_group)
         
-        format_group = QGroupBox("Формат экспорта")
+        format_group = QGroupBox("📄 Формат экспорта")
+        format_group.setStyleSheet("""
+            QGroupBox {
+                font-size: 14px;
+                font-weight: 600;
+                margin-top: 10px;
+                padding-top: 20px;
+            }
+        """)
         format_layout = QVBoxLayout()
         
         self.format_combo = QComboBox()
         self.format_combo.addItems(["CSV", "PDF"])
+        self.format_combo.setStyleSheet("""
+            QComboBox {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
         format_layout.addWidget(self.format_combo)
         
         format_group.setLayout(format_layout)
         layout.addWidget(format_group)
         
+        layout.addStretch()
+        
         buttons_layout = QHBoxLayout()
         buttons_layout.addStretch()
         
-        export_btn = QPushButton("Экспортировать")
-        export_btn.clicked.connect(self.export_data)
-        buttons_layout.addWidget(export_btn)
-        
-        cancel_btn = QPushButton("Отмена")
+        cancel_btn = QPushButton("❌ Отмена")
         cancel_btn.clicked.connect(self.reject)
+        cancel_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #f1f5f9;
+                color: #475569;
+                padding: 10px 24px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 12px;
+            }
+            QPushButton:hover {
+                background-color: #e2e8f0;
+            }
+        """)
         buttons_layout.addWidget(cancel_btn)
+        
+        export_btn = QPushButton("📤 Экспортировать")
+        export_btn.clicked.connect(self.export_data)
+        export_btn.setStyleSheet("""
+            QPushButton {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #6366f1, stop:1 #4f46e5);
+                color: white;
+                padding: 10px 24px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 12px;
+            }
+            QPushButton:hover {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #818cf8, stop:1 #6366f1);
+            }
+        """)
+        buttons_layout.addWidget(export_btn)
         
         layout.addLayout(buttons_layout)
     

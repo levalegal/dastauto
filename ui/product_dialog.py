@@ -15,65 +15,163 @@ class ProductDialog(QDialog):
             self.load_product_data()
     
     def init_ui(self):
-        self.setWindowTitle("Добавить товар" if not self.product else "Редактировать товар")
+        self.setWindowTitle("➕ Добавить товар" if not self.product else "✏️ Редактировать товар")
         self.setModal(True)
-        self.setMinimumWidth(500)
+        self.setMinimumWidth(600)
         
         layout = QVBoxLayout()
+        layout.setSpacing(20)
+        layout.setContentsMargins(20, 20, 20, 20)
         self.setLayout(layout)
         
+        title_label = QLabel("➕ Добавить товар" if not self.product else "✏️ Редактировать товар")
+        title_label.setStyleSheet("""
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+            padding: 10px 0;
+        """)
+        layout.addWidget(title_label)
+        
         form_layout = QFormLayout()
+        form_layout.setSpacing(15)
+        form_layout.setLabelAlignment(Qt.AlignRight)
         
         self.name_input = QLineEdit()
         self.name_input.setPlaceholderText("Введите название товара")
-        form_layout.addRow("Название:*", self.name_input)
+        self.name_input.setStyleSheet("""
+            QLineEdit {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
+        form_layout.addRow("📦 Название:*", self.name_input)
         
         self.description_input = QTextEdit()
         self.description_input.setPlaceholderText("Введите описание товара")
         self.description_input.setMaximumHeight(100)
-        form_layout.addRow("Описание:", self.description_input)
+        self.description_input.setStyleSheet("""
+            QTextEdit {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
+        form_layout.addRow("📝 Описание:", self.description_input)
         
         self.price_input = QDoubleSpinBox()
         self.price_input.setMinimum(0.0)
         self.price_input.setMaximum(999999.99)
         self.price_input.setDecimals(2)
         self.price_input.setPrefix("")
-        self.price_input.setSuffix(" руб.")
-        form_layout.addRow("Цена:*", self.price_input)
+        self.price_input.setSuffix(" ₽")
+        self.price_input.setStyleSheet("""
+            QDoubleSpinBox {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
+        form_layout.addRow("💰 Цена:*", self.price_input)
         
         self.quantity_input = QSpinBox()
         self.quantity_input.setMinimum(0)
         self.quantity_input.setMaximum(999999)
-        form_layout.addRow("Количество:", self.quantity_input)
+        self.quantity_input.setStyleSheet("""
+            QSpinBox {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
+        form_layout.addRow("📊 Количество:", self.quantity_input)
         
         self.min_quantity_input = QSpinBox()
         self.min_quantity_input.setMinimum(0)
         self.min_quantity_input.setMaximum(999999)
         self.min_quantity_input.setValue(0)
         self.min_quantity_input.setToolTip("Минимальное количество для уведомления о низких остатках")
-        form_layout.addRow("Мин. количество:", self.min_quantity_input)
+        self.min_quantity_input.setStyleSheet("""
+            QSpinBox {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
+        form_layout.addRow("⚠️ Мин. количество:", self.min_quantity_input)
         
         self.category_combo = QComboBox()
         self.category_combo.setEditable(True)
         self.category_combo.setInsertPolicy(QComboBox.NoInsert)
+        self.category_combo.setStyleSheet("""
+            QComboBox {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
         if self.db:
             self.load_categories()
-        form_layout.addRow("Категория:", self.category_combo)
+        form_layout.addRow("🏷️ Категория:", self.category_combo)
+        
+        self.supplier_combo = QComboBox()
+        self.supplier_combo.addItem("Без поставщика", None)
+        self.supplier_combo.setStyleSheet("""
+            QComboBox {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+        """)
+        if self.db:
+            self.load_suppliers()
+        form_layout.addRow("🚚 Поставщик:", self.supplier_combo)
         
         layout.addLayout(form_layout)
+        layout.addStretch()
         
         buttons_layout = QHBoxLayout()
         buttons_layout.addStretch()
         
-        self.save_btn = QPushButton("Сохранить")
-        self.save_btn.clicked.connect(self.save_product)
-        self.save_btn.setStyleSheet("padding: 8px; font-size: 12px;")
-        buttons_layout.addWidget(self.save_btn)
-        
-        self.cancel_btn = QPushButton("Отмена")
+        self.cancel_btn = QPushButton("❌ Отмена")
         self.cancel_btn.clicked.connect(self.reject)
-        self.cancel_btn.setStyleSheet("padding: 8px; font-size: 12px;")
+        self.cancel_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #e2e8f0;
+                color: #475569;
+                padding: 10px 24px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 12px;
+            }
+            QPushButton:hover {
+                background-color: #cbd5e1;
+            }
+        """)
         buttons_layout.addWidget(self.cancel_btn)
+        
+        self.save_btn = QPushButton("✅ Сохранить")
+        self.save_btn.clicked.connect(self.save_product)
+        self.save_btn.setStyleSheet("""
+            QPushButton {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #6366f1, stop:1 #4f46e5);
+                color: white;
+                padding: 10px 24px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 12px;
+            }
+            QPushButton:hover {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #818cf8, stop:1 #6366f1);
+            }
+            QPushButton:pressed {
+                background: #4f46e5;
+            }
+        """)
+        buttons_layout.addWidget(self.save_btn)
         
         layout.addLayout(buttons_layout)
     
@@ -100,6 +198,22 @@ class ProductDialog(QDialog):
             else:
                 self.category_combo.setEditText(current_text)
     
+    def load_suppliers(self):
+        if not self.db:
+            return
+        suppliers = self.db.get_suppliers()
+        current_supplier_id = self.supplier_combo.currentData()
+        self.supplier_combo.clear()
+        self.supplier_combo.addItem("Без поставщика", None)
+        
+        for supplier in suppliers:
+            self.supplier_combo.addItem(supplier['name'], supplier['id'])
+        
+        if current_supplier_id:
+            index = self.supplier_combo.findData(current_supplier_id)
+            if index >= 0:
+                self.supplier_combo.setCurrentIndex(index)
+    
     def load_product_data(self):
         if not self.product:
             return
@@ -111,6 +225,7 @@ class ProductDialog(QDialog):
         self.min_quantity_input.setValue(self.product.get('min_quantity', 0))
         
         self.load_categories()
+        self.load_suppliers()
         
         category_id = self.product.get('category_id')
         if category_id:
@@ -125,6 +240,12 @@ class ProductDialog(QDialog):
                     self.category_combo.setCurrentIndex(index)
                 else:
                     self.category_combo.setEditText(category)
+        
+        supplier_id = self.product.get('supplier_id')
+        if supplier_id:
+            index = self.supplier_combo.findData(supplier_id)
+            if index >= 0:
+                self.supplier_combo.setCurrentIndex(index)
     
     def validate_input(self) -> bool:
         name = self.name_input.text().strip()
@@ -189,6 +310,7 @@ class ProductDialog(QDialog):
         min_quantity = self.min_quantity_input.value()
         category = self.category_combo.currentText().strip()
         category_id = self.category_combo.currentData()
+        supplier_id = self.supplier_combo.currentData()
         
         if not category_id and category:
             category_obj = self.db.get_category_by_name(category)
@@ -215,11 +337,12 @@ class ProductDialog(QDialog):
                     quantity,
                     category,
                     min_quantity,
-                    category_id
+                    category_id,
+                    supplier_id
                 )
                 QMessageBox.information(self, "Успех", "Товар успешно обновлен")
             else:
-                self.db.add_product(name, description, price, quantity, category, min_quantity, category_id)
+                self.db.add_product(name, description, price, quantity, category, min_quantity, category_id, supplier_id)
                 QMessageBox.information(self, "Успех", "Товар успешно добавлен")
             
             self.accept()

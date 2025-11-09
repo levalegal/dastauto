@@ -25,6 +25,8 @@ from ui.settings_dialog import SettingsDialog
 from ui.print_dialog import PrintDialog
 from ui.theme_manager import ThemeManager
 from ui.category_dialog import CategoryDialog
+from ui.supplier_dialog import SupplierDialog
+from ui.price_history_dialog import PriceHistoryDialog
 from core.import_manager import ImportManager
 from core.config import ConfigManager
 from core.print_manager import PrintManager
@@ -77,24 +79,62 @@ class MainWindow(QMainWindow):
         
         title_layout = QHBoxLayout()
         title = QLabel("Управление товарами")
-        title.setStyleSheet("font-size: 20px; font-weight: bold; padding: 10px;")
+        title.setStyleSheet("""
+            font-size: 24px; 
+            font-weight: 700; 
+            padding: 15px 0;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+        """)
         title_layout.addWidget(title)
         title_layout.addStretch()
         
         self.status_label = QLabel("Готов")
-        self.status_label.setStyleSheet("padding: 10px; color: green;")
+        self.status_label.setStyleSheet("""
+            padding: 8px 16px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #10b981, stop:1 #059669);
+            color: white;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 11px;
+            min-width: 80px;
+            text-align: center;
+        """)
         title_layout.addWidget(self.status_label)
         
         main_layout.addLayout(title_layout)
         
-        filter_group = QGroupBox("Фильтры и сортировка")
+        filter_group = QGroupBox("🔍 Фильтры и сортировка")
+        filter_group.setStyleSheet("""
+            QGroupBox {
+                font-size: 13px;
+                font-weight: 600;
+                margin-top: 10px;
+            }
+        """)
         filter_layout = QVBoxLayout()
         
         search_layout = QHBoxLayout()
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Поиск по названию, описанию или категории...")
+        self.search_input.setPlaceholderText("🔍 Поиск по названию, описанию или категории...")
         self.search_input.textChanged.connect(self.apply_filters)
-        search_layout.addWidget(QLabel("Поиск:"))
+        self.search_input.setStyleSheet("""
+            QLineEdit {
+                padding: 10px 15px;
+                font-size: 12px;
+                border-radius: 8px;
+                border: 2px solid #e2e8f0;
+            }
+            QLineEdit:focus {
+                border: 2px solid #6366f1;
+                background-color: #fafafa;
+            }
+            QLineEdit:hover {
+                border: 2px solid #cbd5e1;
+            }
+        """)
+        search_layout.addWidget(QLabel("🔍 Поиск:"))
         search_layout.addWidget(self.search_input)
         
 
@@ -149,8 +189,21 @@ class MainWindow(QMainWindow):
         filters_row.addWidget(QLabel("Количество от:"))
         filters_row.addWidget(self.quantity_min_input)
         
-        clear_filters_btn = QPushButton("Сбросить")
+        clear_filters_btn = QPushButton("🔄 Сбросить")
         clear_filters_btn.clicked.connect(self.clear_filters)
+        clear_filters_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #f1f5f9;
+                color: #475569;
+                padding: 8px 16px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 11px;
+            }
+            QPushButton:hover {
+                background-color: #e2e8f0;
+            }
+        """)
         filters_row.addWidget(clear_filters_btn)
         
         filters_row.addStretch()
@@ -199,7 +252,7 @@ class MainWindow(QMainWindow):
         self.products_table = QTableWidget()
         self.products_table.setColumnCount(6)
         self.products_table.setHorizontalHeaderLabels([
-            "ID", "Название", "Описание", "Цена", "Количество", "Категория"
+            "🆔 ID", "📦 Название", "📝 Описание", "💰 Цена", "📊 Количество", "🏷️ Категория"
         ])
         self.products_table.horizontalHeader().setStretchLastSection(True)
         self.products_table.setSelectionBehavior(QTableWidget.SelectRows)
@@ -207,33 +260,97 @@ class MainWindow(QMainWindow):
         self.products_table.setSelectionMode(QTableWidget.ExtendedSelection)
         self.products_table.itemDoubleClicked.connect(self.edit_product)
         self.products_table.setSortingEnabled(False)
-        self.products_table.setAlternatingRowColors(
-            self.config_manager.get('table.alternate_row_colors', True)
-        )
+        self.products_table.setAlternatingRowColors(True)
         self.products_table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.products_table.customContextMenuRequested.connect(self.show_context_menu)
+        self.products_table.setShowGrid(False)
+        self.products_table.verticalHeader().setVisible(False)
+        self.products_table.setStyleSheet("""
+            QTableWidget {
+                border: none;
+                background-color: white;
+                gridline-color: transparent;
+            }
+            QTableWidget::item {
+                border-bottom: 1px solid #e2e8f0;
+                padding: 8px;
+            }
+            QTableWidget::item:selected {
+                background-color: #ede9fe;
+                color: #6366f1;
+            }
+            QTableWidget::item:hover {
+                background-color: #f8fafc;
+            }
+        """)
         main_layout.addWidget(self.products_table)
         
 
         pagination_layout = QHBoxLayout()
-        self.pagination_label = QLabel("Страница 1 из 1 (0 товаров)")
+        self.pagination_label = QLabel("📄 Страница 1 из 1 (0 товаров)")
+        self.pagination_label.setStyleSheet("""
+            QLabel {
+                color: #64748b;
+                font-weight: 600;
+                font-size: 12px;
+                padding: 8px;
+            }
+        """)
         pagination_layout.addWidget(self.pagination_label)
         
-        self.prev_page_btn = QPushButton("← Предыдущая")
+        self.prev_page_btn = QPushButton("◀️ Предыдущая")
         self.prev_page_btn.clicked.connect(self.prev_page)
         self.prev_page_btn.setEnabled(False)
+        self.prev_page_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #f1f5f9;
+                color: #475569;
+                padding: 8px 16px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 11px;
+            }
+            QPushButton:hover:enabled {
+                background-color: #e2e8f0;
+            }
+            QPushButton:disabled {
+                color: #cbd5e1;
+            }
+        """)
         pagination_layout.addWidget(self.prev_page_btn)
         
         self.items_per_page_combo = QComboBox()
         self.items_per_page_combo.addItems(["25", "50", "100", "200", "Все"])
         self.items_per_page_combo.setCurrentText("50")
         self.items_per_page_combo.currentTextChanged.connect(self.change_items_per_page)
-        pagination_layout.addWidget(QLabel("На странице:"))
+        self.items_per_page_combo.setStyleSheet("""
+            QComboBox {
+                padding: 8px 12px;
+                border-radius: 6px;
+            }
+        """)
+        pagination_layout.addWidget(QLabel("📊 На странице:"))
         pagination_layout.addWidget(self.items_per_page_combo)
         
-        self.next_page_btn = QPushButton("Следующая →")
+        self.next_page_btn = QPushButton("Следующая ▶️")
         self.next_page_btn.clicked.connect(self.next_page)
         self.next_page_btn.setEnabled(False)
+        self.next_page_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #f1f5f9;
+                color: #475569;
+                padding: 8px 16px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 11px;
+            }
+            QPushButton:hover:enabled {
+                background-color: #e2e8f0;
+            }
+            QPushButton:disabled {
+                color: #cbd5e1;
+            }
+        """)
         pagination_layout.addWidget(self.next_page_btn)
         
         pagination_layout.addStretch()
@@ -241,44 +358,77 @@ class MainWindow(QMainWindow):
         
         buttons_layout = QHBoxLayout()
         
-        self.add_btn = QPushButton("Добавить товар")
+        self.add_btn = QPushButton("➕ Добавить товар")
         self.add_btn.clicked.connect(self.add_product)
-        self.add_btn.setStyleSheet("padding: 8px; font-size: 12px;")
+        self.add_btn.setStyleSheet("""
+            QPushButton {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #10b981, stop:1 #059669);
+                color: white;
+                font-weight: 600;
+                padding: 10px 20px;
+            }
+            QPushButton:hover {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #34d399, stop:1 #10b981);
+            }
+        """)
         buttons_layout.addWidget(self.add_btn)
         
-        self.edit_btn = QPushButton("Редактировать")
+        self.edit_btn = QPushButton("✏️ Редактировать")
         self.edit_btn.clicked.connect(self.edit_product)
-        self.edit_btn.setStyleSheet("padding: 8px; font-size: 12px;")
         buttons_layout.addWidget(self.edit_btn)
         
-        self.history_btn = QPushButton("История")
+        self.history_btn = QPushButton("📜 История")
         self.history_btn.clicked.connect(self.show_product_history)
-        self.history_btn.setStyleSheet("padding: 8px; font-size: 12px;")
         buttons_layout.addWidget(self.history_btn)
         
-        self.bulk_edit_btn = QPushButton("Массовое редактирование")
+        self.price_history_btn = QPushButton("📈 История цен")
+        self.price_history_btn.clicked.connect(self.show_price_history)
+        buttons_layout.addWidget(self.price_history_btn)
+        
+        self.bulk_edit_btn = QPushButton("📝 Массовое редактирование")
         self.bulk_edit_btn.clicked.connect(self.bulk_edit)
-        self.bulk_edit_btn.setStyleSheet("padding: 8px; font-size: 12px;")
         buttons_layout.addWidget(self.bulk_edit_btn)
         
-        self.delete_btn = QPushButton("Удалить")
+        self.delete_btn = QPushButton("🗑️ Удалить")
         self.delete_btn.clicked.connect(self.delete_product)
-        self.delete_btn.setStyleSheet("padding: 8px; font-size: 12px;")
+        self.delete_btn.setStyleSheet("""
+            QPushButton {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #ef4444, stop:1 #dc2626);
+                color: white;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #f87171, stop:1 #ef4444);
+            }
+        """)
         buttons_layout.addWidget(self.delete_btn)
         
-        self.suggestions_btn = QPushButton("Предложения товаров")
+        self.suggestions_btn = QPushButton("💡 Предложения")
         self.suggestions_btn.clicked.connect(self.open_suggestions)
-        self.suggestions_btn.setStyleSheet("padding: 8px; font-size: 12px;")
         buttons_layout.addWidget(self.suggestions_btn)
         
-        self.low_stock_btn = QPushButton("Низкие остатки")
+        self.low_stock_btn = QPushButton("⚠️ Низкие остатки")
         self.low_stock_btn.clicked.connect(self.show_low_stock)
-        self.low_stock_btn.setStyleSheet("padding: 8px; font-size: 12px; background-color: #ffcccc;")
+        self.low_stock_btn.setStyleSheet("""
+            QPushButton {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #f59e0b, stop:1 #d97706);
+                color: white;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #fbbf24, stop:1 #f59e0b);
+            }
+        """)
         buttons_layout.addWidget(self.low_stock_btn)
         
-        self.refresh_btn = QPushButton("Обновить")
+        self.refresh_btn = QPushButton("🔄 Обновить")
         self.refresh_btn.clicked.connect(self.load_products)
-        self.refresh_btn.setStyleSheet("padding: 8px; font-size: 12px;")
         buttons_layout.addWidget(self.refresh_btn)
         
         buttons_layout.addStretch()
@@ -330,11 +480,19 @@ class MainWindow(QMainWindow):
         categories_action.triggered.connect(self.open_categories)
         products_menu.addAction(categories_action)
         
+        suppliers_action = QAction("Управление поставщиками", self)
+        suppliers_action.triggered.connect(self.open_suppliers)
+        products_menu.addAction(suppliers_action)
+        
         products_menu.addSeparator()
         
         low_stock_action = QAction("Товары с низкими остатками", self)
         low_stock_action.triggered.connect(self.show_low_stock)
         products_menu.addAction(low_stock_action)
+        
+        price_history_action = QAction("История цен", self)
+        price_history_action.triggered.connect(self.show_price_history)
+        products_menu.addAction(price_history_action)
         
         history_menu = menubar.addMenu("История")
         history_action = QAction("История покупок", self)
@@ -413,17 +571,47 @@ class MainWindow(QMainWindow):
     
     def load_products(self):
         self.status_label.setText("Загрузка...")
-        self.status_label.setStyleSheet("padding: 10px; color: blue;")
+        self.status_label.setStyleSheet("""
+            padding: 8px 16px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #3b82f6, stop:1 #2563eb);
+            color: white;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 11px;
+            min-width: 80px;
+            text-align: center;
+        """)
         try:
             self.update_categories()
             self.apply_filters()
             self.check_low_stock()
             products_count = self.products_table.rowCount()
-            self.status_label.setText(f"Загружено товаров: {products_count}")
-            self.status_label.setStyleSheet("padding: 10px; color: green;")
+            self.status_label.setText(f"✓ {products_count} товаров")
+            self.status_label.setStyleSheet("""
+                padding: 8px 16px;
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #10b981, stop:1 #059669);
+                color: white;
+                border-radius: 20px;
+                font-weight: 600;
+                font-size: 11px;
+                min-width: 80px;
+                text-align: center;
+            """)
         except Exception as e:
-            self.status_label.setText(f"Ошибка: {str(e)}")
-            self.status_label.setStyleSheet("padding: 10px; color: red;")
+            self.status_label.setText(f"✗ Ошибка")
+            self.status_label.setStyleSheet("""
+                padding: 8px 16px;
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #ef4444, stop:1 #dc2626);
+                color: white;
+                border-radius: 20px;
+                font-weight: 600;
+                font-size: 11px;
+                min-width: 80px;
+                text-align: center;
+            """)
     
     def apply_filters(self, reset_page=True):
         if reset_page:
@@ -489,23 +677,54 @@ class MainWindow(QMainWindow):
         self.total_items = total_count
         self.products_table.setRowCount(len(products))
         
+        from PyQt5.QtGui import QColor, QBrush, QFont
+        
         for row, product in enumerate(products):
-            self.products_table.setItem(row, 0, QTableWidgetItem(str(product['id'])))
-            self.products_table.setItem(row, 1, QTableWidgetItem(product['name']))
-            self.products_table.setItem(row, 2, QTableWidgetItem(product['description'] or ''))
+            id_item = QTableWidgetItem(str(product['id']))
+            id_item.setFont(QFont("Segoe UI", 9, QFont.Bold))
+            id_item.setForeground(QBrush(QColor("#64748b")))
+            self.products_table.setItem(row, 0, id_item)
             
-            price_item = QTableWidgetItem(f"{product['price']:.2f} руб.")
+            name_item = QTableWidgetItem(product['name'])
+            name_item.setFont(QFont("Segoe UI", 10, QFont.Medium))
+            self.products_table.setItem(row, 1, name_item)
+            
+            desc_item = QTableWidgetItem(product['description'] or '—')
+            desc_item.setForeground(QBrush(QColor("#64748b")))
+            self.products_table.setItem(row, 2, desc_item)
+            
+            price = product['price']
+            price_item = QTableWidgetItem(f"{price:,.2f} ₽".replace(',', ' '))
+            price_item.setFont(QFont("Segoe UI", 10, QFont.SemiBold))
+            price_item.setForeground(QBrush(QColor("#059669")))
+            price_item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
             self.products_table.setItem(row, 3, price_item)
             
-            quantity_item = QTableWidgetItem(str(product['quantity']))
+            quantity = product['quantity']
             min_quantity = product.get('min_quantity', 0)
-            if min_quantity > 0 and product['quantity'] <= min_quantity:
-                quantity_item.setForeground(Qt.red)
+            quantity_item = QTableWidgetItem(str(quantity))
+            quantity_item.setTextAlignment(Qt.AlignCenter | Qt.AlignVCenter)
+            
+            if min_quantity > 0 and quantity <= min_quantity:
+                quantity_item.setForeground(QBrush(QColor("#dc2626")))
+                quantity_item.setFont(QFont("Segoe UI", 10, QFont.Bold))
+                quantity_item.setBackground(QBrush(QColor("#fee2e2")))
+            elif quantity == 0:
+                quantity_item.setForeground(QBrush(QColor("#f59e0b")))
+                quantity_item.setFont(QFont("Segoe UI", 10, QFont.Medium))
+            else:
+                quantity_item.setForeground(QBrush(QColor("#059669")))
+                quantity_item.setFont(QFont("Segoe UI", 10, QFont.Medium))
+            
             self.products_table.setItem(row, 4, quantity_item)
             
-            self.products_table.setItem(row, 5, QTableWidgetItem(product['category'] or ''))
+            category_item = QTableWidgetItem(product['category'] or '—')
+            category_item.setForeground(QBrush(QColor("#6366f1")))
+            category_item.setFont(QFont("Segoe UI", 9))
+            self.products_table.setItem(row, 5, category_item)
         
         self.products_table.resizeColumnsToContents()
+        self.products_table.setColumnWidth(2, 200)
         self.update_pagination()
     
     def clear_filters(self):
@@ -526,7 +745,7 @@ class MainWindow(QMainWindow):
             total_pages = 1
             self.prev_page_btn.setEnabled(False)
             self.next_page_btn.setEnabled(False)
-            self.pagination_label.setText(f"Всего товаров: {self.total_items}")
+            self.pagination_label.setText(f"📊 Всего товаров: {self.total_items}")
         else:
             items_per_page = int(self.items_per_page_combo.currentText())
             total_pages = (self.total_items + items_per_page - 1) // items_per_page if self.total_items > 0 else 1
@@ -535,7 +754,7 @@ class MainWindow(QMainWindow):
             start_item = (self.current_page - 1) * items_per_page + 1
             end_item = min(self.current_page * items_per_page, self.total_items)
             self.pagination_label.setText(
-                f"Страница {self.current_page} из {total_pages} "
+                f"📄 Страница {self.current_page} из {total_pages} "
                 f"({start_item}-{end_item} из {self.total_items} товаров)"
             )
     
@@ -569,10 +788,10 @@ class MainWindow(QMainWindow):
     def toggle_sort_order(self):
         if self.sort_order == "ASC":
             self.sort_order = "DESC"
-            self.sort_order_btn.setText("↓ Убывание")
+            self.sort_order_btn.setText("⬇️ Убывание")
         else:
             self.sort_order = "ASC"
-            self.sort_order_btn.setText("↑ Возрастание")
+            self.sort_order_btn.setText("⬆️ Возрастание")
         self.apply_filters()
     
     def check_low_stock(self):
@@ -582,8 +801,21 @@ class MainWindow(QMainWindow):
         low_stock = self.db.get_low_stock_products()
         if low_stock:
             count = len(low_stock)
-            self.low_stock_btn.setText(f"Низкие остатки ({count})")
-            self.low_stock_btn.setStyleSheet("padding: 8px; font-size: 12px; background-color: #ff9999; font-weight: bold;")
+            self.low_stock_btn.setText(f"⚠️ Низкие остатки ({count})")
+            self.low_stock_btn.setStyleSheet("""
+                QPushButton {
+                    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                        stop:0 #f59e0b, stop:1 #d97706);
+                    color: white;
+                    font-weight: 700;
+                    padding: 10px 20px;
+                    animation: pulse 2s infinite;
+                }
+                QPushButton:hover {
+                    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                        stop:0 #fbbf24, stop:1 #f59e0b);
+                }
+            """)
             
             if self.config_manager.get('notifications.show_popup', True):
                 msg = f"Внимание! {count} товар(ов) с низкими остатками:\n\n"
@@ -593,8 +825,19 @@ class MainWindow(QMainWindow):
                     msg += f"\n... и еще {count - 5} товаров"
                 QMessageBox.warning(self, "Низкие остатки", msg)
         else:
-            self.low_stock_btn.setText("Низкие остатки")
-            self.low_stock_btn.setStyleSheet("padding: 8px; font-size: 12px; background-color: #ccffcc;")
+            self.low_stock_btn.setText("⚠️ Низкие остатки")
+            self.low_stock_btn.setStyleSheet("""
+                QPushButton {
+                    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                        stop:0 #10b981, stop:1 #059669);
+                    color: white;
+                    font-weight: 600;
+                }
+                QPushButton:hover {
+                    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                        stop:0 #34d399, stop:1 #10b981);
+                }
+            """)
     
     def show_low_stock(self):
         low_stock = self.db.get_low_stock_products()
@@ -852,6 +1095,11 @@ class MainWindow(QMainWindow):
         
         suggestions_action = self.context_menu.addAction("Предложения товаров")
         suggestions_action.triggered.connect(self.open_suggestions)
+        
+        self.context_menu.addSeparator()
+        
+        price_history_action = self.context_menu.addAction("История цен")
+        price_history_action.triggered.connect(self.show_price_history)
     
     def show_context_menu(self, position):
         if self.products_table.itemAt(position):
@@ -884,6 +1132,24 @@ class MainWindow(QMainWindow):
         dialog = CategoryDialog(self.db, self)
         if dialog.exec_() == QDialog.Accepted:
             self.load_products()
+    
+    def open_suppliers(self):
+        dialog = SupplierDialog(self.db, self)
+        dialog.exec_()
+    
+    def show_price_history(self):
+        product_id = self.get_selected_product_id()
+        if not product_id:
+            QMessageBox.warning(self, "Предупреждение", "Выберите товар для просмотра истории цен")
+            return
+        
+        product = self.db.get_product(product_id)
+        if not product:
+            QMessageBox.warning(self, "Ошибка", "Товар не найден")
+            return
+        
+        dialog = PriceHistoryDialog(self.db, product_id, product['name'], self)
+        dialog.exec_()
     
     def show_shortcuts_help(self):
         """Отображение подсказок по горячим клавишам"""
